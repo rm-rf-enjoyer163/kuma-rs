@@ -1,0 +1,38 @@
+# kuma-rs monitors configuration
+
+[server]
+title = "Infrastructure Status"
+host = "127.0.0.1"
+port = 3001
+
+# Optional webhook alerts on UP <-> DOWN transitions (Discord, Slack, or generic JSON)
+# [alerts]
+# webhook_url = "https://discord.com/api/webhooks/..."
+# format = "discord" # "generic" | "discord" | "slack"
+
+[[monitors]]
+id = "github-api"
+name = "GitHub API"
+kind = "http"
+target = "https://api.github.com/zen"
+interval_secs = 30
+timeout_secs = 8
+expect_status = 200
+
+[[monitors]]
+id = "cloudflare-dns"
+name = "Cloudflare DNS (TCP 443)"
+kind = "tcp"
+target = "1.1.1.1:443"
+interval_secs = 20
+timeout_secs = 5
+
+[[monitors]]
+id = "example-web"
+name = "Example.com Homepage"
+kind = "http"
+target = "https://example.com"
+interval_secs = 30
+timeout_secs = 8
+expect_status = 200
+expect_body = "Example Domain"

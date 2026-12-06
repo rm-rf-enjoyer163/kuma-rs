@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kuma-rs — Ultra-Lightweight Rust Status Page &amp; Uptime Monitor</title>
+  <style>
+    :root { --bg:#050506; --s1:#0d0d10; --s2:#151519; --bd:#242429; --hi:#3f3f46; --txt:#f4f4f5; --mut:#a1a1aa; --dim:#71717a; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      background:var(--bg); color:var(--txt);
+      font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+      padding:36px 22px 72px; min-height:100vh;
+      background-image:radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size:28px 28px;
+    }
+    .wrap { max-width:980px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:22px; border-bottom:1px solid var(--bd); flex-wrap:wrap; gap:12px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:34px; height:34px; border-radius:8px; border:1px solid var(--hi); background:var(--s2); display:grid; place-items:center; font-family:ui-monospace,Menlo,monospace; font-weight:700; font-size:13px; color:#fff; }
+    h1 { font-size:20px; font-weight:600; letter-spacing:-0.02em; }
+    .sub { font-size:12.5px; color:var(--mut); }
+    .pill { font-family:ui-monospace,Menlo,monospace; font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--bd); color:var(--mut); background:var(--s1); text-decoration:none; }
+    .pill:hover { border-color:#fff; color:#fff; }
+    .banner { margin-top:24px; padding:18px 22px; border-radius:12px; border:1px solid var(--hi); background:var(--s1); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .banner strong { font-size:17px; }
+    .banner span { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--mut); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-top:16px; }
+    .kpi { background:var(--s1); border:1px solid var(--bd); border-radius:10px; padding:14px 16px; }
+    .kpi .k { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--dim); }
+    .kpi .v { margin-top:6px; font-family:ui-monospace,Menlo,monospace; font-size:22px; font-weight:600; color:#fff; }
+    .toolbar { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+    button { font:inherit; font-size:12.5px; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer; border:1px solid var(--hi); background:var(--s2); color:var(--txt); }
+    button.primary { background:#fff; color:#050506; border-color:#fff; }
+    button:hover { border-color:#fff; }
+    .list { margin-top:18px; display:flex; flex-direction:column; gap:14px; }
+    .mon { background:var(--s1); border:1px solid var(--bd); border-radius:12px; padding:18px 20px; }
+    .mon-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .mon-name { font-weight:600; font-size:15px; }
+    .mon-target { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--dim); margin-top:2px; }
+    .badge { font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; padding:3px 9px; border-radius:5px; }
+    .badge.up { background:#fff; color:#050506; }
+    .badge.down { background:#27272a; color:#fff; border:1px solid #71717a; }
+    .bars { display:grid; grid-template-columns:repeat(90, 1fr); gap:2px; margin-top:14px; height:28px; align-items:end; }
+    .bar { height:100%; border-radius:2px; background:#e4e4e7; }
+    .bar.down { background:#52525b; height:40%; }
+    .bar.slow { background:#a1a1aa; height:78%; }
+    .meta { margin-top:10px; display:flex; justify-content:space-between; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; color:var(--mut); flex-wrap:wrap; gap:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">KR</div>
+        <div>
+          <h1>kuma-rs</h1>
+          <div class="sub">Uptime Kuma alternative in Rust · single native binary, &lt;5 MB RAM vs ~400 MB Node.js</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="pill">Interactive Status Page Preview</span>
+        <a class="pill" href="https://github.com/rm-rf-enjoyer163/kuma-rs" target="_blank" rel="noopener">GitHub / Download Binary →</a>
+      </div>
+    </header>
+
+    <div id="banner" class="banner">
+      <strong id="bannerTitle">All Systems Operational</strong>
+      <span id="bannerSub">4 / 4 monitors UP · live simulation</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">Memory Footprint</div><div class="v">~4 MB</div></div>
+      <div class="kpi"><div class="k">Overall Uptime</div><div class="v" id="kpiUp">99.72%</div></div>
+      <div class="kpi"><div class="k">Median p50</div><div class="v" id="kpiP50">24 ms</div></div>
+      <div class="kpi"><div class="k">Dependencies</div><div class="v">0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnTick" class="primary">Run Live Check Tick</button>
+      <button id="btnOutage">Simulate Outage + Webhook Alert</button>
+      <button id="btnRecover">Recover All Monitors</button>
+    </div>
+
+    <div id="list" class="list"></div>
+  </div>
+
+  <script>
+    const MONITORS = [
+      { id: "api-edge", name: "Public API Edge", kind: "HTTP", target: "https://api.acme.dev/v1/health", baseMs: 22, history: [] },
+      { id: "postgres-primary", name: "PostgreSQL Primary", kind: "TCP", target: "db-01.internal:5432", baseMs: 6, history: [] },
+      { id: "auth-gateway", name: "Auth & OAuth Gateway", kind: "HTTP", target: "https://auth.acme.dev/ready", baseMs: 38, history: [] },
+      { id: "cdn-assets", name: "Static CDN Origin", kind: "HTTP", target: "https://cdn.acme.dev/ping", baseMs: 14, history: [] },
+    ];
+
+    for (const m of MONITORS) {
+      for (let i = 0; i < 90; i++) {
+        const down = (m.id === "auth-gateway" && i === 61);
+        const ms = down ? 5000 : Math.max(2, Math.round(m.baseMs + (Math.random() - 0.35) * m.baseMs * 0.5));
+        m.history.push({ up: !down, ms });
+      }
+    }
+
+    function render() {
+      let upCount = 0;
+      let totalChecks = 0, totalUp = 0;
+      const allLat = [];
+
+      document.getElementById("list").innerHTML = MONITORS.map(m => {
+        const last = m.history[m.history.length - 1];
+        if (last.up) upCount++;
+        const ok = m.history.filter(h => h.up);
+        totalChecks += m.history.length;
+        totalUp += ok.length;
+        const pct = (ok.length * 100 / m.history.length).toFixed(2);
+        const lats = ok.map(h => h.ms).sort((a,b) => a - b);
+        allLat.push(...lats);
+        const p50 = lats[Math.floor(lats.length / 2)] || 0;
+        const p95 = lats[Math.min(lats.length - 1, Math.floor(lats.length * 0.95))] || 0;
+        const bars = m.history.map(h => {
+          const cls = !h.up ? "down" : (h.ms > m.baseMs * 1.45 ? "slow" : "");
+          return `<div class="bar ${cls}" title="${h.up ? "UP" : "DOWN"} · ${h.ms} ms"></div>`;
+        }).join("");
+        return `<div class="mon">
+          <div class="mon-top">
+            <div><div class="mon-name">${m.name}</div><div class="mon-target">${m.kind} · ${m.target}</div></div>
+            <span class="badge ${last.up ? "up" : "down"}">${last.up ? "OPERATIONAL" : "DOWN"}</span>
+          </div>
+          <div class="bars">${bars}</div>
+          <div class="meta">
+            <span>Uptime: ${pct}%</span>
+            <span>p50: ${p50} ms · p95: ${p95} ms · latest: ${last.ms} ms</span>
+            <span>/api/monitors/${m.id}/badge.svg</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      allLat.sort((a,b) => a - b);
+      document.getElementById("kpiUp").textContent = `${(totalUp * 100 / totalChecks).toFixed(2)}%`;
+      document.getElementById("kpiP50").textContent = `${allLat[Math.floor(allLat.length / 2)] || 0} ms`;
+      document.getElementById("bannerTitle").textContent = upCount === MONITORS.length
+        ? "All Systems Operational"
+        : `${MONITORS.length - upCount} Monitor(s) Degraded — Alert Dispatched`;
+      document.getElementById("bannerSub").textContent = `${upCount} / ${MONITORS.length} monitors UP · 90-point rolling window`;
+    }
+
+    document.getElementById("btnTick").addEventListener("click", () => {
+      for (const m of MONITORS) {
+        m.history.shift();
+        m.history.push({ up: true, ms: Math.max(2, Math.round(m.baseMs + (Math.random() - 0.3) * m.baseMs * 0.5)) });
+      }
+      render();
+    });
+
+    document.getElementById("btnOutage").addEventListener("click", () => {
+      const target = MONITORS[2];
+      target.history.shift();
+      target.history.push({ up: false, ms: 5000 });
+      render();
+    });
+
+    document.getElementById("btnRecover").addEventListener("click", () => {
+      for (const m of MONITORS) {
+        m.history.shift();
+        m.history.push({ up: true, ms: m.baseMs });
+      }
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

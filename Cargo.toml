@@ -1,0 +1,23 @@
+[package]
+name = "kuma-rs"
+version = "1.0.0"
+edition = "2021"
+description = "Ultra-lightweight Uptime Kuma alternative rewritten in Rust — single native binary using <5 MB RAM vs ~400 MB Node.js. Monochrome status page, HTTP/HTTPS/TCP monitors, p50/p95 latency, SVG badges, and webhook alerts."
+license = "MIT"
+repository = "https://github.com/rm-rf-enjoyer163/kuma-rs"
+keywords = ["uptime", "monitoring", "status-page", "rust", "self-hosted"]
+categories = ["command-line-utilities", "web-programming", "network-programming"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = "0.12"
+toml = "0.8"
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
