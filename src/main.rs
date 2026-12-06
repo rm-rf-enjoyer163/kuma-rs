@@ -194,7 +194,7 @@ fn main() -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("Failed to write '{}': {e}", out.display());
-                    ExitCode::from(1);
+                    ExitCode::from(1)
                 }
             }
         }
